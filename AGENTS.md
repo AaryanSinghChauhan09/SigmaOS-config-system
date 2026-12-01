@@ -1,5 +1,8 @@
 # AGENTS.md — Component
 
+SigmaOS component: **SigmaOS-config-system**.
+
+
 Machine-readable rules for AI agents working in this repository.
 
 ## Build & Test
