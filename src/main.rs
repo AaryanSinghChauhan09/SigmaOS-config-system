@@ -1,6 +1,7 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
+mod atomic;
 mod config;
 mod error;
 mod loader;
