@@ -1,3 +1,4 @@
+use crate::atomic::atomic_write;
 use crate::error::ConfigError;
 use crate::loader::ConfigLoader;
 use crate::schema::Config;
@@ -50,7 +51,7 @@ impl ConfigManager {
         let config_path = output_dir.join("config.toml");
 
         let toml_content = toml::to_string_pretty(&default_config)?;
-        fs::write(&config_path, toml_content)?;
+        atomic_write(&config_path, &toml_content)?;
 
         log::info!(
             "Generated default configuration at {}",
@@ -77,7 +78,7 @@ impl ConfigManager {
         config.set_value(key, value)?;
 
         let toml_content = toml::to_string_pretty(&config)?;
-        fs::write(&config_path, toml_content)?;
+        atomic_write(&config_path, &toml_content)?;
 
         log::info!("Set configuration value: {} = {}", key, value);
         Ok(())
