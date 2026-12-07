@@ -91,7 +91,14 @@ fn main() -> Result<(), ConfigError> {
             println!("Default configuration generated in {}", output.display());
         }
         Commands::Show { file } => {
-            let config = config_manager.load_config(file, PathBuf::from("~/.config/sigmaos"))?;
+            let config = config_manager.load_config(
+                file,
+                std::env::var_os("XDG_CONFIG_HOME")
+                    .map(PathBuf::from)
+                    .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+                    .unwrap_or_else(|| PathBuf::from("/tmp/.config"))
+                    .join("sigmaos"),
+            )?;
             println!("{}", serde_json::to_string_pretty(&config)?);
         }
         Commands::Set { key, value, file } => {

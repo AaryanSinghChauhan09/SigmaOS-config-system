@@ -69,7 +69,14 @@ impl ConfigManager {
         let config_path = file.unwrap_or_else(|| {
             directories::ProjectDirs::from("org", "sigmaos", "sigmaos")
                 .map(|p| p.config_dir().to_path_buf())
-                .unwrap_or_else(|| PathBuf::from("~/.config"))
+                .unwrap_or_else(|| {
+                    std::env::var_os("XDG_CONFIG_HOME")
+                        .map(PathBuf::from)
+                        .or_else(|| {
+                            std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config"))
+                        })
+                        .unwrap_or_else(|| PathBuf::from("/tmp/.config"))
+                })
                 .join("sigmaos")
                 .join("config.toml")
         });
@@ -88,7 +95,14 @@ impl ConfigManager {
         let config_path = file.unwrap_or_else(|| {
             directories::ProjectDirs::from("org", "sigmaos", "sigmaos")
                 .map(|p| p.config_dir().to_path_buf())
-                .unwrap_or_else(|| PathBuf::from("~/.config"))
+                .unwrap_or_else(|| {
+                    std::env::var_os("XDG_CONFIG_HOME")
+                        .map(PathBuf::from)
+                        .or_else(|| {
+                            std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config"))
+                        })
+                        .unwrap_or_else(|| PathBuf::from("/tmp/.config"))
+                })
                 .join("sigmaos")
                 .join("config.toml")
         });
