@@ -11,8 +11,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust crate — 8 source file(s), ~1515 LOC
 - **Language:** rust · **Maturity:** unknown
 - **Tests:** no `tests/` dir · **CI workflows:** 1
-- **Last commit:** Fix state paths per XDG/FHS: .local/state for mutable state, expand ~ paths (2 days ago)
-- **Working tree:** 1 uncommitted change(s)
+- **Last commit:** docs: add AI-AGENT-STATUS.md (generated working/connection status + agent rules) (11 minutes ago)
+- **Working tree:** clean
 
 ## Connection status
 
