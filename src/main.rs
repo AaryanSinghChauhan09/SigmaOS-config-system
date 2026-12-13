@@ -102,8 +102,12 @@ fn main() -> Result<(), ConfigError> {
                     Ok(()) => crate::json::validate_result_to_json(Ok(())),
                     Err(e) => crate::json::validate_result_to_json(Err(e)),
                 };
+                // Machine-readable path: stdout carries only the JSON document;
+                // failure is signalled through the exit code.
                 print!("{out}");
-                result?;
+                if result.is_err() {
+                    std::process::exit(1);
+                }
             } else {
                 result?;
                 println!("Configuration is valid");
