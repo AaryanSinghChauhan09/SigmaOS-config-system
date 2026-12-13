@@ -1,22 +1,23 @@
 # SigmaOS Config System
 
-SigmaOS declarative configuration system providing SigmaOS config system design.
+Declarative, NixOS-inspired configuration management for SigmaOS.  Manages
+11 configuration sections through a type-safe Rust library and a
+`sigmaos-config` CLI binary.
 
 ## Features
 
-- **Declarative Configuration** - Define system configuration declaratively
-- **Multiple Formats** - Support for TOML, JSON, and YAML
-- **Validation** - Comprehensive configuration validation
-- **Defaults** - Sensible default values
-- **Hot Reload** - Configuration reload without restart
-- **Schema Validation** - Type-safe configuration schema
-- **Environment Variables** - Support for environment variable substitution
-- **Hierarchical Config** - Support for configuration inheritance
+- **Declarative Configuration** — define system configuration declaratively in TOML, JSON, or YAML.
+- **Schema Validation** — type-safe validation with clear error messages.
+- **Atomic Writes** — config files are written via `.tmp-<pid>` + rename; never partial.
+- **Secret References** — proxy passwords stored as env-var names, never plaintext.
+- **JSON Output** — `--json` flag on `show` and `validate` for scripting.
+- **Open/Closed Validator** — extend allowed values via `VALID_*` constants; no logic changes needed.
+- **Structured Logging** — `tracing`-based logs, controlled by `SIGMAOS_LOG`.
 
 ## Installation
 
 ```bash
-cargo install sigmaos-config-system
+cargo install --git https://github.com/AaryanSinghChauhan09/SigmaOS-config-system sigmaos-config
 ```
 
 ## Usage
@@ -36,30 +37,53 @@ sigmaos-config load --file ~/.config/sigmaos/config.toml
 ### Validate Configuration
 
 ```bash
+# Human-readable
 sigmaos-config validate --file ~/.config/sigmaos/config.toml
+
+# Machine-readable JSON
+sigmaos-config validate --file ~/.config/sigmaos/config.toml --json
+# Output: {"valid":true}
+# or:     {"valid":false,"error":"Font size must be between 6 and 72"}
 ```
 
 ### Show Configuration
 
 ```bash
+# Human-readable (pretty JSON)
 sigmaos-config show
+
+# Machine-readable JSON
+sigmaos-config show --json
 ```
 
-### Set Configuration Value
+### Set a Configuration Value
 
 ```bash
-sigmaos-config set desktop.theme sigmaos-light
+sigmaos-config set desktop.theme sigmaos-dark
 sigmaos-config set window_manager.type hyprland
-sigmaos-config set terminal.emulator kitty
+sigmaos-config set terminal.font_size 14
+sigmaos-config set power.power_profile performance
 ```
 
-### Get Configuration Value
+### Get a Configuration Value
 
 ```bash
 sigmaos-config get desktop.theme
 sigmaos-config get window_manager.type
-sigmaos-config get terminal.emulator
+sigmaos-config get terminal.font_size
 ```
+
+## Environment Variables
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `SIGMAOS_LOG` | Log level: `trace`, `debug`, `info`, `warn`, `error` | `warn` |
+| `XDG_CONFIG_HOME` | Override config base directory | `~/.config` |
+| `HOME` | Used to resolve `~/.config` when `XDG_CONFIG_HOME` is unset | system |
+| `SIGMAOS_PROXY_PASS` | Example: set to proxy password value at runtime | — |
+
+> `SIGMAOS_LOG` controls the `tracing` subscriber.  Set to `info` to see
+> config generation and set-value events.
 
 ## Configuration Format
 
@@ -78,7 +102,7 @@ animations = true
 animation_speed = "normal"
 
 [window_manager]
-type = "hyprland"
+type_ = "hyprland"
 layout = "dwindle"
 gaps = 5
 border_size = 2
@@ -96,7 +120,7 @@ cursor_style = "block"
 cursor_blink = true
 
 [shell]
-type = "zsh"
+type_ = "zsh"
 prompt_theme = "sigmaos"
 history_size = 10000
 auto_complete = true
@@ -107,6 +131,13 @@ plugins = ["zsh-autosuggestions", "zsh-syntax-highlighting"]
 hostname = "sigmaos"
 domain = "local"
 dns_servers = ["8.8.8.8", "8.8.4.4"]
+
+# Proxy password: store the env var NAME here, never the password itself.
+# [network.proxy]
+# type_ = "http"
+# host = "proxy.example.com"
+# port = 8080
+# password_env = "SIGMAOS_PROXY_PASS"  # set to env var name
 
 [power]
 power_profile = "balanced"
@@ -160,95 +191,48 @@ syslog = true
 journal = true
 ```
 
-## Configuration Sections
+## Proxy Password Security
 
-### Desktop
-- Theme, icon theme, cursor theme
-- Wallpaper and fonts
-- Transparency and animations
-
-### Window Manager
-- Window manager type and layout
-- Gaps and borders
-- Focus and mouse settings
-- Keybindings
-
-### Terminal
-- Terminal emulator and fonts
-- Color scheme and opacity
-- Cursor settings
-
-### Shell
-- Shell type and prompt
-- History and completion
-- Plugins
-
-### Network
-- Hostname and domain
-- DNS servers
-- Proxy and firewall
-
-### Power
-- Power profiles
-- Timeouts
-- Battery settings
-
-### Accessibility
-- Screen reader
-- High contrast
-- Large text
-- Keyboard navigation
-
-### Performance
-- GPU acceleration
-- Compositing
-- Memory management
-- CPU optimization
-
-### Security
-- SELinux/AppArmor
-- Firewall
-- Encryption
-- Audit logging
-
-### Updates
-- Update settings
-- Channels
-- Intervals
-
-### Logging
-- Log levels
-- File settings
-- Syslog and journal
-
-## Environment Variables
-
-Configuration supports environment variable substitution:
+Proxy passwords are **never** stored on disk.  Use `password_env` to name
+an environment variable that holds the password at runtime:
 
 ```toml
-[desktop]
-wallpaper = "${HOME}/Pictures/wallpaper.jpg"
-font_family = "${SIGMAOS_FONT:-Inter}"
+[network.proxy]
+password_env = "SIGMAOS_PROXY_PASS"
 ```
 
-## Validation
+Then set the variable in your shell or systemd unit:
 
-Configuration is validated against a schema:
+```bash
+export SIGMAOS_PROXY_PASS="my-actual-password"
+```
 
-- Type checking
-- Range validation
-- Enum validation
-- Required fields
-- Dependencies
+See [wiki/Secret-References.md](wiki/Secret-References.md) for details.
 
-## Error Handling
+## Extending Allowed Values
 
-All errors are handled gracefully with detailed error messages:
+Allowed values for `window_manager.type_`, `shell.type_`, and `power.power_profile`
+are exported as public constants in `src/schema.rs`:
 
-- File not found
-- Parse errors
-- Validation errors
-- Permission errors
+```rust
+pub const VALID_WINDOW_MANAGERS: &[&str] = &["hyprland", "sway", "i3", ...];
+pub const VALID_SHELLS: &[&str] = &["zsh", "bash", "fish", ...];
+pub const VALID_POWER_PROFILES: &[&str] = &["power-saver", "balanced", "performance"];
+```
+
+To add a new window manager, update the constant — no changes to validator
+logic are required.
+
+## Documentation
+
+Full documentation lives in the [wiki/](wiki/) directory:
+
+- [Home](wiki/Home.md) — overview and quick-start
+- [Architecture](wiki/Architecture.md) — module map, Mermaid diagrams
+- [Development](wiki/Development.md) — build/test, AI-agent rules
+- [Schema](wiki/Schema.md) — all 11 config sections
+- [Secret References](wiki/Secret-References.md) — proxy password security
+- [Changelog](wiki/Changelog.md) — version history
 
 ## License
 
@@ -256,10 +240,9 @@ GPL-3.0-or-later
 
 ## See Also
 
-Related SigmaOS **general** repositories:
+Downstream components that consume `SigmaOS-config-system`:
 
-- [SigmaOS-ISO](../SigmaOS-ISO/README.md) — Build the SigmaOS live ISO from a manifest
-- [SigmaOS-bottles](../SigmaOS-bottles/README.md) — Bottles
-- [SigmaOS-browser](../SigmaOS-browser/README.md) — Browser component for SigmaOS
-- [SigmaOS-build-system](../SigmaOS-build-system/README.md) — GitHub description is a placeholder; component scope remains unclassified.
-- [SigmaOS-genoffice](../SigmaOS-genoffice/README.md) — No GitHub description is set; component scope remains unclassified.
+- [SigmaOS-security-hardening](https://github.com/AaryanSinghChauhan09/SigmaOS-security-hardening) — reads the security config section
+- [SigmaOS-first-boot](https://github.com/AaryanSinghChauhan09/SigmaOS-first-boot) — generates the initial config on first boot
+- [SigmaOS-arch-system-optimizer](https://github.com/AaryanSinghChauhan09/SigmaOS-arch-system-optimizer) — reads the performance config section
+- [SigmaOS-update-system](https://github.com/AaryanSinghChauhan09/SigmaOS-update-system) — reads the update channel from config

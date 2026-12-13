@@ -50,12 +50,20 @@ impl ConfigManager {
         let default_config = Config::default();
         let config_path = output_dir.join("config.toml");
 
-        let toml_content = toml::to_string_pretty(&default_config)?;
+        let mut toml_content = toml::to_string_pretty(&default_config)?;
+        // Append a commented placeholder for the proxy password_env field.
+        toml_content.push_str(
+            "\n# [network.proxy]\n\
+             # Set password_env to the name of an environment variable holding the password.\n\
+             # Never store a password value here.\n\
+             # password_env = \"SIGMAOS_PROXY_PASS\"  # set to env var name\n",
+        );
+
         atomic_write(&config_path, &toml_content)?;
 
-        log::info!(
-            "Generated default configuration at {}",
-            config_path.display()
+        tracing::info!(
+            path = %config_path.display(),
+            "Generated default configuration"
         );
         Ok(())
     }
@@ -87,7 +95,7 @@ impl ConfigManager {
         let toml_content = toml::to_string_pretty(&config)?;
         atomic_write(&config_path, &toml_content)?;
 
-        log::info!("Set configuration value: {} = {}", key, value);
+        tracing::info!(key = %key, value = %value, "Set configuration value");
         Ok(())
     }
 

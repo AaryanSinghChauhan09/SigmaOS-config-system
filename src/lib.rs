@@ -3,6 +3,7 @@
 pub mod atomic;
 pub mod config;
 pub mod error;
+pub mod json;
 pub mod loader;
 pub mod schema;
 pub mod validator;

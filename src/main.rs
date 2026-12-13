@@ -1,9 +1,12 @@
+#![forbid(unsafe_code)]
+
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
 mod atomic;
 mod config;
 mod error;
+mod json;
 mod loader;
 mod schema;
 mod validator;
@@ -14,7 +17,7 @@ use error::ConfigError;
 #[derive(Parser)]
 #[command(name = "sigmaos-config")]
 #[command(about = "SigmaOS declarative configuration system")]
-#[command(version = "0.1.0")]
+#[command(version = "0.2.0")]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -37,6 +40,9 @@ enum Commands {
         /// Configuration file path
         #[arg(short, long)]
         file: PathBuf,
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
     },
     /// Generate default configuration
     Generate {
@@ -49,6 +55,9 @@ enum Commands {
         /// Configuration file path
         #[arg(short, long)]
         file: Option<PathBuf>,
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
     },
     /// Set configuration value
     Set {
@@ -71,7 +80,12 @@ enum Commands {
 }
 
 fn main() -> Result<(), ConfigError> {
-    env_logger::init();
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::from_env("SIGMAOS_LOG")
+                .add_directive(tracing::Level::WARN.into()),
+        )
+        .init();
 
     let cli = Cli::parse();
     let config_manager = ConfigManager::new()?;
@@ -82,15 +96,27 @@ fn main() -> Result<(), ConfigError> {
             println!("Configuration loaded successfully");
             println!("{}", serde_json::to_string_pretty(&config)?);
         }
-        Commands::Validate { file } => {
-            config_manager.validate_config(&file)?;
-            println!("Configuration is valid");
+        Commands::Validate { file, json } => {
+            let result = config_manager.validate_config(&file);
+            if json {
+                let err_ref = result.as_ref().err();
+                print!(
+                    "{}",
+                    crate::json::validate_result_to_json(err_ref.map_or(Ok(()), Err))
+                );
+                if result.is_err() {
+                    std::process::exit(1);
+                }
+            } else {
+                result?;
+                println!("Configuration is valid");
+            }
         }
         Commands::Generate { output } => {
             config_manager.generate_default_config(&output)?;
             println!("Default configuration generated in {}", output.display());
         }
-        Commands::Show { file } => {
+        Commands::Show { file, json } => {
             let config = config_manager.load_config(
                 file,
                 std::env::var_os("XDG_CONFIG_HOME")
@@ -99,7 +125,11 @@ fn main() -> Result<(), ConfigError> {
                     .unwrap_or_else(|| PathBuf::from("/tmp/.config"))
                     .join("sigmaos"),
             )?;
-            println!("{}", serde_json::to_string_pretty(&config)?);
+            if json {
+                print!("{}", crate::json::config_to_json(&config)?);
+            } else {
+                println!("{}", serde_json::to_string_pretty(&config)?);
+            }
         }
         Commands::Set { key, value, file } => {
             config_manager.set_value(&key, &value, file)?;

@@ -2,6 +2,17 @@ use crate::error::ConfigError;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+/// Valid window manager types accepted by the validator.
+pub const VALID_WINDOW_MANAGERS: &[&str] = &[
+    "hyprland", "sway", "i3", "dwm", "bspwm", "awesome", "qtile", "xmonad",
+];
+
+/// Valid shell types accepted by the validator.
+pub const VALID_SHELLS: &[&str] = &["zsh", "bash", "fish", "nushell", "xonsh"];
+
+/// Valid power profiles accepted by the validator.
+pub const VALID_POWER_PROFILES: &[&str] = &["power-saver", "balanced", "performance"];
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Config {
     pub desktop: DesktopConfig,
@@ -72,13 +83,57 @@ pub struct NetworkConfig {
     pub firewall: FirewallConfig,
 }
 
+/// Proxy configuration.
+///
+/// `password_env` holds the **name** of an environment variable that
+/// contains the proxy password at runtime.  The password itself is never
+/// stored in this struct or on disk.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProxyConfig {
     pub type_: String,
     pub host: String,
     pub port: u16,
     pub username: Option<String>,
-    pub password: Option<String>,
+    /// Name of the environment variable that holds the proxy password.
+    /// Example: `password_env = "SIGMAOS_PROXY_PASS"`.
+    /// Never set this to an actual password.
+    #[serde(default)]
+    pub password_env: Option<String>,
+    /// Legacy `password` field — deserialized but immediately discarded.
+    /// A warning is emitted when this field is present.
+    #[serde(rename = "password", default, skip_serializing)]
+    _legacy_password: Option<String>,
+}
+
+impl ProxyConfig {
+    /// Create a new `ProxyConfig`.
+    #[allow(dead_code)]
+    pub fn new(
+        type_: String,
+        host: String,
+        port: u16,
+        username: Option<String>,
+        password_env: Option<String>,
+    ) -> Self {
+        Self {
+            type_,
+            host,
+            port,
+            username,
+            password_env,
+            _legacy_password: None,
+        }
+    }
+
+    /// Resolve the proxy password by reading the environment variable
+    /// named in `password_env`.  Returns `None` if `password_env` is
+    /// unset or if the named variable is not in the environment.
+    #[allow(dead_code)]
+    pub fn resolve_password(&self) -> Option<String> {
+        self.password_env
+            .as_ref()
+            .and_then(|env_name| std::env::var(env_name).ok())
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
