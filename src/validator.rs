@@ -84,7 +84,7 @@ impl ConfigValidator {
             )));
         }
 
-        if config.history_size < 100 || config.history_size > 1000000 {
+        if config.history_size < 100 || config.history_size > 1_000_000 {
             return Err(ConfigError::Validation(
                 "History size must be between 100 and 1000000".to_string(),
             ));

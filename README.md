@@ -78,6 +78,18 @@ Then export the secret separately:
 export SIGMAOS_PROXY_PASS="$(secret-tool lookup proxy sigmaos)"
 ```
 
+## Environment Variables
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `SIGMAOS_LOG` | Log level: `trace`, `debug`, `info`, `warn`, `error` | `warn` |
+| `XDG_CONFIG_HOME` | Override config base directory | `~/.config` |
+| `HOME` | Used to resolve `~/.config` when `XDG_CONFIG_HOME` is unset | system |
+| `SIGMAOS_PROXY_PASS` | Example: set to proxy password value at runtime | — |
+
+> `SIGMAOS_LOG` controls the `tracing` subscriber.  Set to `info` to see
+> config generation and set-value events.
+
 ## Configuration Format
 
 ```toml
@@ -95,6 +107,13 @@ gaps = 5
 [shell]
 type_ = "zsh"
 history_size = 10000
+
+# Proxy password: store the env var NAME here, never the password itself.
+# [network.proxy]
+# type_ = "http"
+# host = "proxy.example.com"
+# port = 8080
+# password_env = "SIGMAOS_PROXY_PASS"  # set to env var name
 
 [power]
 power_profile = "balanced"
