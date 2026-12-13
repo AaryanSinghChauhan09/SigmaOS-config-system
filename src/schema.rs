@@ -2,6 +2,17 @@ use crate::error::ConfigError;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+/// Valid window manager type identifiers.
+pub const VALID_WINDOW_MANAGERS: &[&str] = &[
+    "hyprland", "sway", "i3", "dwm", "bspwm", "awesome", "qtile", "xmonad",
+];
+
+/// Valid shell type identifiers.
+pub const VALID_SHELLS: &[&str] = &["zsh", "bash", "fish", "nushell", "xonsh"];
+
+/// Valid power profile identifiers.
+pub const VALID_POWER_PROFILES: &[&str] = &["power-saver", "balanced", "performance"];
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Config {
     pub desktop: DesktopConfig,
@@ -72,13 +83,56 @@ pub struct NetworkConfig {
     pub firewall: FirewallConfig,
 }
 
+/// Proxy configuration.
+///
+/// Note: `password_env` holds the **name** of an environment variable that
+/// contains the proxy password. It never stores the password value itself.
+/// An old config that has a bare `password = "..."` field will log a warning
+/// and discard the value silently.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProxyConfig {
     pub type_: String,
     pub host: String,
     pub port: u16,
     pub username: Option<String>,
-    pub password: Option<String>,
+    /// Name of the environment variable that holds the proxy password.
+    /// Set to e.g. `"SIGMAOS_PROXY_PASS"`, **not** the password itself.
+    #[serde(default)]
+    pub password_env: Option<String>,
+    /// Absorbs a legacy plaintext `password` field from old configs.
+    /// The value is never stored; a warning is logged when the field appears.
+    #[serde(rename = "password", default, skip_serializing)]
+    _legacy_password: Option<LegacyPassword>,
+}
+
+impl ProxyConfig {
+    /// Resolve the proxy password by reading the env var named in `password_env`.
+    /// Returns `None` if `password_env` is `None` or the env var is not set.
+    #[allow(dead_code)]
+    pub fn resolve_password(&self) -> Option<String> {
+        self.password_env
+            .as_deref()
+            .and_then(|var| std::env::var(var).ok())
+    }
+}
+
+/// Newtype that logs a warning when a legacy `password` field is deserialised.
+#[derive(Debug, Clone)]
+struct LegacyPassword;
+
+impl<'de> Deserialize<'de> for LegacyPassword {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        // Consume any value via an IgnoredAny visitor so this works with any format.
+        serde::de::IgnoredAny::deserialize(d)?;
+        tracing::warn!("proxy.password field ignored; use password_env");
+        Ok(LegacyPassword)
+    }
+}
+
+impl Serialize for LegacyPassword {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_none()
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -758,34 +812,220 @@ mod tests {
             ("security.apparmor", "true"),
             ("security.firewall", "false"),
             ("security.encryption", "true"),
-            ("security.audit_logging", "true"),
-            ("security.secure_boot", "false"),
+            ("security.audit_logging", "false"),
+            ("security.secure_boot", "true"),
             ("security.disk_encryption", "true"),
-            ("updates.auto_update", "false"),
+            ("updates.auto_update", "true"),
             ("updates.update_channel", "beta"),
             ("updates.check_interval", "7200"),
             ("updates.notify_updates", "false"),
-            ("logging.file", "/var/log/sigmaos.log"),
+            ("logging.file", "/tmp/test.log"),
             ("logging.max_size", "1048576"),
-            ("logging.max_files", "5"),
+            ("logging.max_files", "3"),
             ("logging.syslog", "false"),
-            ("logging.journal", "true"),
+            ("logging.journal", "false"),
         ];
         for (k, v) in cases {
-            cfg.set_value(k, v)
-                .unwrap_or_else(|e| panic!("set {k}: {e}"));
+            cfg.set_value(k, v).unwrap();
+            assert_eq!(&cfg.get_value(k).unwrap(), v, "roundtrip failed for {k}");
         }
-        for (k, v) in cases {
-            // bools/ints stringify differently; compare loosely via re-parse
-            let got = cfg.get_value(k).unwrap();
-            if *v == "true" || *v == "false" {
-                assert_eq!(got, *v, "get {k}");
-            }
-        }
-        assert_eq!(cfg.get_value("desktop.wallpaper").unwrap(), "/wp.png");
-        assert_eq!(cfg.get_value("updates.update_channel").unwrap(), "beta");
-        assert_eq!(cfg.get_value("logging.max_files").unwrap(), "5");
-        // float roundtrip: 0.9 -> "0.9"
-        assert_eq!(cfg.get_value("terminal.opacity").unwrap(), "0.9");
+    }
+
+    // --- Task 3 tests: ProxyConfig password_env ---
+
+    #[test]
+    fn resolve_password_with_env_var_set() {
+        let mut proxy = ProxyConfig {
+            type_: "http".to_string(),
+            host: "proxy.example.com".to_string(),
+            port: 8080,
+            username: None,
+            password_env: Some("SIGMAOS_TEST_PROXY_PASS_SET".to_string()),
+            _legacy_password: None,
+        };
+        std::env::set_var("SIGMAOS_TEST_PROXY_PASS_SET", "s3cr3t");
+        assert_eq!(proxy.resolve_password(), Some("s3cr3t".to_string()));
+        std::env::remove_var("SIGMAOS_TEST_PROXY_PASS_SET");
+        proxy.password_env = None;
+        assert_eq!(proxy.resolve_password(), None);
+    }
+
+    #[test]
+    fn resolve_password_env_var_unset_returns_none() {
+        let proxy = ProxyConfig {
+            type_: "http".to_string(),
+            host: "proxy.example.com".to_string(),
+            port: 8080,
+            username: None,
+            password_env: Some("SIGMAOS_TEST_PROXY_PASS_UNSET_XYZ123".to_string()),
+            _legacy_password: None,
+        };
+        std::env::remove_var("SIGMAOS_TEST_PROXY_PASS_UNSET_XYZ123");
+        assert_eq!(proxy.resolve_password(), None);
+    }
+
+    #[test]
+    fn empty_password_env_fails_validation() {
+        let mut cfg = Config::default();
+        cfg.apply_defaults();
+        cfg.network.proxy = Some(ProxyConfig {
+            type_: "http".to_string(),
+            host: "proxy.example.com".to_string(),
+            port: 8080,
+            username: None,
+            password_env: Some(String::new()),
+            _legacy_password: None,
+        });
+        let result = crate::validator::ConfigValidator::new()
+            .unwrap()
+            .validate(&cfg);
+        assert!(result.is_err());
+        let msg = result.unwrap_err().to_string();
+        assert!(
+            msg.contains("password_env"),
+            "expected password_env in: {msg}"
+        );
+    }
+
+    #[test]
+    fn old_config_with_legacy_password_loads_without_panic() {
+        let toml_str = r#"
+[desktop]
+theme = "sigmaos-dark"
+icon_theme = "Papirus-Dark"
+cursor_theme = "Bibata-Modern-Amber"
+wallpaper = "/usr/share/sigmaos/wallpapers/default.jpg"
+font_family = "Inter"
+font_size = 12
+transparency = 0.8
+animations = true
+animation_speed = "normal"
+
+[window_manager]
+type_ = "hyprland"
+layout = "dwindle"
+gaps = 5
+border_size = 2
+focus_follows_mouse = true
+mouse_warping = false
+keybindings = {}
+
+[terminal]
+emulator = "kitty"
+font_family = "JetBrains Mono"
+font_size = 12
+color_scheme = "sigmaos-dark"
+opacity = 0.95
+padding = 10
+cursor_style = "block"
+cursor_blink = true
+
+[shell]
+type_ = "zsh"
+prompt_theme = "sigmaos"
+history_size = 10000
+auto_complete = true
+syntax_highlighting = true
+plugins = []
+
+[network]
+hostname = "sigmaos"
+domain = "local"
+dns_servers = ["8.8.8.8"]
+
+[network.proxy]
+type_ = "http"
+host = "proxy.example.com"
+port = 8080
+password = "hunter2"
+
+[network.firewall]
+enabled = true
+default_policy = "deny"
+allowed_ports = [22, 80, 443]
+
+[power]
+power_profile = "balanced"
+screen_timeout = 300
+sleep_timeout = 600
+hibernate_timeout = 1800
+battery_saver = false
+auto_brightness = true
+
+[accessibility]
+screen_reader = false
+high_contrast = false
+large_text = false
+text_scale = 1.0
+reduce_motion = false
+focus_indicators = true
+keyboard_navigation = true
+
+[performance]
+gpu_acceleration = true
+compositing = true
+memory_management = "balanced"
+cpu_optimization = "performance"
+io_optimization = "balanced"
+startup_time = "fast"
+resource_usage = "low"
+battery_life = "optimized"
+
+[security]
+selinux = true
+apparmor = false
+firewall = true
+encryption = true
+audit_logging = true
+secure_boot = true
+disk_encryption = false
+
+[updates]
+enabled = true
+auto_update = false
+update_channel = "stable"
+check_interval = 86400
+notify_updates = true
+
+[logging]
+level = "info"
+file = "/var/log/sigmaos.log"
+max_size = 10485760
+max_files = 5
+syslog = true
+journal = true
+"#;
+        let cfg: Config = toml::from_str(toml_str).expect("should not panic on legacy password");
+        // Password must NOT be stored
+        let proxy = cfg.network.proxy.expect("proxy should be Some");
+        assert_eq!(proxy.resolve_password(), None);
+    }
+
+    // --- Task 4 tests: exported validator constants ---
+
+    #[test]
+    fn valid_window_managers_contains_hyprland() {
+        assert!(VALID_WINDOW_MANAGERS.contains(&"hyprland"));
+    }
+
+    #[test]
+    fn valid_shells_contains_zsh() {
+        assert!(VALID_SHELLS.contains(&"zsh"));
+    }
+
+    #[test]
+    fn valid_power_profiles_contains_balanced() {
+        assert!(VALID_POWER_PROFILES.contains(&"balanced"));
+    }
+
+    #[test]
+    fn validator_rejects_unknown_window_manager() {
+        let mut cfg = Config::default();
+        cfg.apply_defaults();
+        cfg.window_manager.type_ = "openbox".to_string();
+        assert!(crate::validator::ConfigValidator::new()
+            .unwrap()
+            .validate(&cfg)
+            .is_err());
     }
 }

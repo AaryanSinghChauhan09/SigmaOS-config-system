@@ -1,5 +1,5 @@
 use crate::error::ConfigError;
-use crate::schema::Config;
+use crate::schema::{Config, VALID_POWER_PROFILES, VALID_SHELLS, VALID_WINDOW_MANAGERS};
 
 pub struct ConfigValidator;
 
@@ -44,10 +44,7 @@ impl ConfigValidator {
         &self,
         config: &crate::schema::WindowManagerConfig,
     ) -> Result<(), ConfigError> {
-        let valid_types = [
-            "hyprland", "sway", "i3", "dwm", "bspwm", "awesome", "qtile", "xmonad",
-        ];
-        if !valid_types.contains(&config.type_.as_str()) {
+        if !VALID_WINDOW_MANAGERS.contains(&config.type_.as_str()) {
             return Err(ConfigError::Validation(format!(
                 "Invalid window manager type: {}",
                 config.type_
@@ -80,8 +77,7 @@ impl ConfigValidator {
     }
 
     fn validate_shell(&self, config: &crate::schema::ShellConfig) -> Result<(), ConfigError> {
-        let valid_types = ["zsh", "bash", "fish", "nushell", "xonsh"];
-        if !valid_types.contains(&config.type_.as_str()) {
+        if !VALID_SHELLS.contains(&config.type_.as_str()) {
             return Err(ConfigError::Validation(format!(
                 "Invalid shell type: {}",
                 config.type_
@@ -110,12 +106,19 @@ impl ConfigValidator {
             ));
         }
 
+        if let Some(proxy) = &config.proxy {
+            if proxy.password_env.as_deref() == Some("") {
+                return Err(ConfigError::Validation(
+                    "password_env must not be empty".to_string(),
+                ));
+            }
+        }
+
         Ok(())
     }
 
     fn validate_power(&self, config: &crate::schema::PowerConfig) -> Result<(), ConfigError> {
-        let valid_profiles = ["power-saver", "balanced", "performance"];
-        if !valid_profiles.contains(&config.power_profile.as_str()) {
+        if !VALID_POWER_PROFILES.contains(&config.power_profile.as_str()) {
             return Err(ConfigError::Validation(format!(
                 "Invalid power profile: {}",
                 config.power_profile
@@ -160,7 +163,7 @@ impl ConfigValidator {
     }
 
     fn validate_security(&self, config: &crate::schema::SecurityConfig) -> Result<(), ConfigError> {
-        // Security validation - ensure secure defaults
+        // Security validation — ensure secure defaults
         if !config.selinux && !config.apparmor {
             return Err(ConfigError::Validation(
                 "At least one security module (SELinux or AppArmor) must be enabled".to_string(),
@@ -210,7 +213,7 @@ impl ConfigValidator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::schema::Config;
+    use crate::schema::{Config, VALID_WINDOW_MANAGERS};
 
     #[test]
     fn default_config_validates() {
@@ -239,6 +242,34 @@ mod tests {
         cfg.apply_defaults();
         cfg.security.selinux = false;
         cfg.security.apparmor = false;
+        assert!(ConfigValidator::new().unwrap().validate(&cfg).is_err());
+    }
+
+    #[test]
+    fn valid_window_managers_constant_used() {
+        // Constant is reachable and correct
+        assert!(VALID_WINDOW_MANAGERS.contains(&"hyprland"));
+        assert!(!VALID_WINDOW_MANAGERS.contains(&"openbox"));
+    }
+
+    #[test]
+    fn validator_accepts_all_valid_window_managers() {
+        for &wm in VALID_WINDOW_MANAGERS {
+            let mut cfg = Config::default();
+            cfg.apply_defaults();
+            cfg.window_manager.type_ = wm.to_string();
+            assert!(
+                ConfigValidator::new().unwrap().validate(&cfg).is_ok(),
+                "expected {wm} to be valid"
+            );
+        }
+    }
+
+    #[test]
+    fn validator_rejects_unknown_window_manager() {
+        let mut cfg = Config::default();
+        cfg.apply_defaults();
+        cfg.window_manager.type_ = "openbox".to_string();
         assert!(ConfigValidator::new().unwrap().validate(&cfg).is_err());
     }
 }

@@ -1,254 +1,121 @@
 # SigmaOS Config System
 
-SigmaOS declarative configuration system providing SigmaOS config system design.
+Declarative configuration management for SigmaOS. Provides a typed schema,
+validation, atomic writes, and a CLI for reading and writing every config field.
 
 ## Features
 
-- **Declarative Configuration** - Define system configuration declaratively
-- **Multiple Formats** - Support for TOML, JSON, and YAML
-- **Validation** - Comprehensive configuration validation
-- **Defaults** - Sensible default values
-- **Hot Reload** - Configuration reload without restart
-- **Schema Validation** - Type-safe configuration schema
-- **Environment Variables** - Support for environment variable substitution
-- **Hierarchical Config** - Support for configuration inheritance
+- **Declarative configuration** — define the full system state in TOML (or JSON/YAML)
+- **Validation** — range, enum, and dependency checks on every field
+- **Atomic writes** — no partially-written files; crash-safe
+- **Structured logging** — `tracing` crate; controlled by `SIGMAOS_LOG`
+- **JSON output** — `--json` flag on `show` and `validate` for scripting
+- **No plaintext secrets** — proxy password stored as an env var name, never a value
+- **Property-based tests** — `proptest` covers TOML round-trip and no-panic invariants
 
 ## Installation
 
 ```bash
-cargo install sigmaos-config-system
+cargo install --path .
 ```
 
-## Usage
+## Subcommands
 
-### Generate Default Configuration
+| Command | Description |
+|---|---|
+| `generate --output <dir>` | Write a default `config.toml` to `<dir>` |
+| `load --file <path>` | Load, validate, and print a config file |
+| `validate --file <path> [--json]` | Validate a config file; optionally emit `{"valid":...}` |
+| `show [--file <path>] [--json]` | Print current config as pretty JSON |
+| `set <key> <value> [--file <path>]` | Set a single config key |
+| `get <key> [--file <path>]` | Print a single config value |
+
+### Key examples
 
 ```bash
+# Generate defaults
 sigmaos-config generate --output ~/.config/sigmaos
-```
 
-### Load Configuration
-
-```bash
-sigmaos-config load --file ~/.config/sigmaos/config.toml
-```
-
-### Validate Configuration
-
-```bash
+# Validate
 sigmaos-config validate --file ~/.config/sigmaos/config.toml
-```
+sigmaos-config validate --file ~/.config/sigmaos/config.toml --json
 
-### Show Configuration
-
-```bash
+# Show
 sigmaos-config show
-```
+sigmaos-config show --json | jq .desktop.theme
 
-### Set Configuration Value
-
-```bash
-sigmaos-config set desktop.theme sigmaos-light
-sigmaos-config set window_manager.type hyprland
-sigmaos-config set terminal.emulator kitty
-```
-
-### Get Configuration Value
-
-```bash
+# Set / get
+sigmaos-config set desktop.theme sigmaos-dark
 sigmaos-config get desktop.theme
-sigmaos-config get window_manager.type
-sigmaos-config get terminal.emulator
+sigmaos-config set window_manager.type hyprland
+sigmaos-config set power.power_profile balanced
+```
+
+## Environment Variables
+
+| Variable | Description |
+|---|---|
+| `SIGMAOS_LOG` | Tracing filter (e.g. `info`, `debug`, `sigmaos_config_system=trace`) |
+| `XDG_CONFIG_HOME` | Override default config directory |
+| `SIGMAOS_PROXY_PASS` | Example env var for proxy password (name set via `password_env`) |
+
+## Proxy Password
+
+Never put a plaintext password in the config file. Set `password_env` to the
+name of the environment variable that holds the password:
+
+```toml
+[network.proxy]
+type_ = "http"
+host = "proxy.example.com"
+port = 8080
+# password_env = "SIGMAOS_PROXY_PASS"  # set to env var name
+```
+
+Then export the secret separately:
+
+```bash
+export SIGMAOS_PROXY_PASS="$(secret-tool lookup proxy sigmaos)"
 ```
 
 ## Configuration Format
 
-### TOML Example
-
 ```toml
 [desktop]
 theme = "sigmaos-dark"
-icon_theme = "Papirus-Dark"
-cursor_theme = "Bibata-Modern-Amber"
-wallpaper = "/usr/share/sigmaos/wallpapers/default.jpg"
-font_family = "Inter"
 font_size = 12
 transparency = 0.8
 animations = true
-animation_speed = "normal"
 
 [window_manager]
-type = "hyprland"
+type_ = "hyprland"
 layout = "dwindle"
 gaps = 5
-border_size = 2
-focus_follows_mouse = true
-mouse_warping = false
-
-[terminal]
-emulator = "kitty"
-font_family = "JetBrains Mono"
-font_size = 12
-color_scheme = "sigmaos-dark"
-opacity = 0.95
-padding = 10
-cursor_style = "block"
-cursor_blink = true
 
 [shell]
-type = "zsh"
-prompt_theme = "sigmaos"
+type_ = "zsh"
 history_size = 10000
-auto_complete = true
-syntax_highlighting = true
-plugins = ["zsh-autosuggestions", "zsh-syntax-highlighting"]
-
-[network]
-hostname = "sigmaos"
-domain = "local"
-dns_servers = ["8.8.8.8", "8.8.4.4"]
 
 [power]
 power_profile = "balanced"
 screen_timeout = 300
-sleep_timeout = 600
-hibernate_timeout = 1800
-battery_saver = false
-auto_brightness = true
-
-[accessibility]
-screen_reader = false
-high_contrast = false
-large_text = false
-text_scale = 1.0
-reduce_motion = false
-focus_indicators = true
-keyboard_navigation = true
-
-[performance]
-gpu_acceleration = true
-compositing = true
-memory_management = "balanced"
-cpu_optimization = "performance"
-io_optimization = "balanced"
-startup_time = "fast"
-resource_usage = "low"
-battery_life = "optimized"
 
 [security]
 selinux = true
 apparmor = false
-firewall = true
-encryption = true
-audit_logging = true
-secure_boot = true
-disk_encryption = false
-
-[updates]
-enabled = true
-auto_update = false
-update_channel = "stable"
-check_interval = 86400
-notify_updates = true
-
-[logging]
-level = "info"
-file = "/var/log/sigmaos.log"
-max_size = 10485760
-max_files = 5
-syslog = true
-journal = true
 ```
 
-## Configuration Sections
+Full schema reference is in the [wiki](wiki/Architecture.md).
 
-### Desktop
-- Theme, icon theme, cursor theme
-- Wallpaper and fonts
-- Transparency and animations
+## Valid Values
 
-### Window Manager
-- Window manager type and layout
-- Gaps and borders
-- Focus and mouse settings
-- Keybindings
-
-### Terminal
-- Terminal emulator and fonts
-- Color scheme and opacity
-- Cursor settings
-
-### Shell
-- Shell type and prompt
-- History and completion
-- Plugins
-
-### Network
-- Hostname and domain
-- DNS servers
-- Proxy and firewall
-
-### Power
-- Power profiles
-- Timeouts
-- Battery settings
-
-### Accessibility
-- Screen reader
-- High contrast
-- Large text
-- Keyboard navigation
-
-### Performance
-- GPU acceleration
-- Compositing
-- Memory management
-- CPU optimization
-
-### Security
-- SELinux/AppArmor
-- Firewall
-- Encryption
-- Audit logging
-
-### Updates
-- Update settings
-- Channels
-- Intervals
-
-### Logging
-- Log levels
-- File settings
-- Syslog and journal
-
-## Environment Variables
-
-Configuration supports environment variable substitution:
-
-```toml
-[desktop]
-wallpaper = "${HOME}/Pictures/wallpaper.jpg"
-font_family = "${SIGMAOS_FONT:-Inter}"
-```
-
-## Validation
-
-Configuration is validated against a schema:
-
-- Type checking
-- Range validation
-- Enum validation
-- Required fields
-- Dependencies
-
-## Error Handling
-
-All errors are handled gracefully with detailed error messages:
-
-- File not found
-- Parse errors
-- Validation errors
-- Permission errors
+| Field | Accepted values |
+|---|---|
+| `window_manager.type_` | `hyprland` `sway` `i3` `dwm` `bspwm` `awesome` `qtile` `xmonad` |
+| `shell.type_` | `zsh` `bash` `fish` `nushell` `xonsh` |
+| `power.power_profile` | `power-saver` `balanced` `performance` |
+| `updates.update_channel` | `stable` `beta` `nightly` |
+| `logging.level` | `error` `warn` `info` `debug` `trace` |
 
 ## License
 
@@ -256,10 +123,7 @@ GPL-3.0-or-later
 
 ## See Also
 
-Related SigmaOS **general** repositories:
-
-- [SigmaOS-ISO](../SigmaOS-ISO/README.md) — Build the SigmaOS live ISO from a manifest
-- [SigmaOS-bottles](../SigmaOS-bottles/README.md) — Bottles
-- [SigmaOS-browser](../SigmaOS-browser/README.md) — Browser component for SigmaOS
-- [SigmaOS-build-system](../SigmaOS-build-system/README.md) — GitHub description is a placeholder; component scope remains unclassified.
-- [SigmaOS-genoffice](../SigmaOS-genoffice/README.md) — No GitHub description is set; component scope remains unclassified.
+- [SigmaOS-build-system](../SigmaOS-build-system/README.md) — Build orchestration
+- [SigmaOS-update-system](../SigmaOS-update-system/README.md) — Update management
+- [SigmaOS-ISO](../SigmaOS-ISO/README.md) — Live ISO build from manifest
+- [SigmaOS-bottles](../SigmaOS-bottles/README.md) — Application container management
