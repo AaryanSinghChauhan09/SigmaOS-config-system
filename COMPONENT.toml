@@ -35,4 +35,4 @@ principles = ["forbid(unsafe_code)", "no-plaintext-secrets", "atomic-writes", "S
 
 [cross_references]
 consumes = ["sigmaos-build-system", "sigmaos-update-system"]
-consumed_by = []
+consumed_by = ["SigmaOS-ISO"]
