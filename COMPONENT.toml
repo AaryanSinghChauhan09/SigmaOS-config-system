@@ -8,7 +8,7 @@ contract_version = "1.0.0"
 
 [maturity]
 status = "stable"
-test_evidence = "cargo test: 38 tests (28 unit, 6 integration, 4 property-based) — all pass"
+test_evidence = "cargo test: 40 tests (30 unit, 6 integration, 4 property-based) — all pass"
 
 [dependencies]
 sigmaos-build-system = { path = "../SigmaOS-build-system", version = "0.1.0" }

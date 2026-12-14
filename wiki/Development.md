@@ -22,7 +22,7 @@ cargo test
 ```
 
 This runs:
-- 28 unit tests (schema, validator, atomic, loader, json)
+- 30 unit tests (schema, validator, atomic, loader, json)
 - 6 integration tests (generate/validate, set/get, JSON output, legacy password)
 - 4 property-based tests (TOML round-trip, default validates, atomic no-tmp, no-panic)
 

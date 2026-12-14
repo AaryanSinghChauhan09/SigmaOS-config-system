@@ -41,14 +41,9 @@ impl ConfigLoader {
     }
 
     fn load_toml_str(content: &str) -> Result<Config, ConfigError> {
-        // Warn if a bare `password` field is present in the proxy section.
-        // The serde `_legacy_password` field captures it; we just surface a log warning.
-        if content.contains("password") && !content.contains("password_env") {
-            tracing::warn!(
-                "proxy.password field found in config — use password_env instead; \
-                 the value has been ignored"
-            );
-        }
+        // A legacy plaintext `password` field is consumed by the
+        // `_legacy_password` serde field on `ProxyConfig`, which emits the
+        // warning exactly when the field is present. Nothing to do here.
         toml::from_str(content).map_err(ConfigError::TomlDe)
     }
 
@@ -116,7 +111,7 @@ mod tests {
     #[test]
     fn legacy_password_field_is_ignored() {
         // A config with bare `password =` in the proxy section must load
-        // without panic, and password_env must be None.
+        // without panic, and the value must not be reachable.
         let toml = r#"
 [desktop]
 theme = "sigmaos-dark"
@@ -136,6 +131,7 @@ gaps = 5
 border_size = 2
 focus_follows_mouse = true
 mouse_warping = false
+keybindings = {}
 
 [terminal]
 emulator = "kitty"
@@ -222,19 +218,15 @@ max_files = 5
 syslog = true
 journal = true
 "#;
-        let result = ConfigLoader::load_str(toml);
-        // Must not panic; if it loads, password_env must be None
-        if let Ok(cfg) = result {
-            let proxy = cfg.network.proxy.expect("proxy should have been parsed");
-            assert!(
-                proxy.password_env.is_none(),
-                "password_env should be None when only legacy password= is set"
-            );
-            // Confirm the legacy password value is NOT accessible
-            assert!(
-                proxy.resolve_password().is_none(),
-                "resolve_password should return None"
-            );
-        }
+        let cfg = ConfigLoader::load_str(toml).expect("legacy password must not break loading");
+        let proxy = cfg.network.proxy.expect("proxy section should parse");
+        assert!(
+            proxy.password_env.is_none(),
+            "password_env should be None when only legacy password= is set"
+        );
+        assert!(
+            proxy.resolve_password().is_none(),
+            "resolve_password should return None — the value is never stored"
+        );
     }
 }

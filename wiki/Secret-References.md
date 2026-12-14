@@ -29,7 +29,7 @@ username = "alice"
 password_env = "SIGMAOS_PROXY_PASS"
 ```
 
-### In your shell session (or systemd unit)
+### In the service session
 
 ```bash
 export SIGMAOS_PROXY_PASS="my-actual-password"
@@ -69,5 +69,7 @@ This design gives:
 
 - **No secrets at rest**: the config file contains only a variable name, not the secret.
 - **Auditability**: if the env var is set via a secrets manager, its origin is traceable.
-- **Composability**: the same mechanism works with systemd `EnvironmentFile=`, Docker secrets, HashiCorp Vault agent, etc.
+- **Composability**: the same mechanism works with any service-unit
+  environment file or secrets-manager injection that exports environment
+  variables.
 - **Fail-safe**: if the env var is not set, `resolve_password()` returns `None` — the system does not silently use a wrong value.

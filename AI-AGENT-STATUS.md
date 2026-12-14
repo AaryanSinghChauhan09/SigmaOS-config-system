@@ -7,7 +7,7 @@
 - **Implementation:** Rust crate — 10 source files, 2 test files
 - **Version:** 0.2.0
 - **Language:** Rust · **Maturity:** stable
-- **Tests:** 38 tests (28 unit, 6 integration, 4 property-based) · **CI workflows:** 1 (`ci.yml`)
+- **Tests:** 40 tests (30 unit, 6 integration, 4 property-based) · **CI workflows:** 1 (`ci.yml`)
 - **Working tree:** clean
 
 ## Connection status

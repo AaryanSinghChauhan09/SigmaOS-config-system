@@ -54,14 +54,13 @@ proptest! {
     }
 }
 
-// P4 — No panic on arbitrary TOML: ConfigLoader::load_str equivalent via toml::from_str.
-// We exercise the TOML deserialiser directly since ConfigLoader requires a file path.
+// P4 — No panic on arbitrary TOML: the spec names ConfigLoader::load_str;
+// it must return Ok/Err for any input and never panic.
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(256))]
 
     #[test]
     fn no_panic_on_arbitrary_toml(s in ".*") {
-        // Must not panic — may return Ok or Err
-        let _result: Result<Config, _> = toml::from_str(&s);
+        let _ = sigmaos_config_system::loader::ConfigLoader::load_str(&s);
     }
 }

@@ -1,7 +1,9 @@
 # Schema Reference
 
-The `Config` struct has 11 top-level sections.  All sections have sensible
-defaults; no field is strictly required when loading an existing file.
+The `Config` struct has 11 top-level sections. Every section and field must be
+present and parseable when loading a file — generate a config with
+`sigmaos-config generate` and edit it rather than hand-writing a partial file.
+`apply_defaults()` fills only a handful of empty string fields after parsing.
 
 ---
 

@@ -8,7 +8,7 @@
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `sigmaos-config-system` · Version `0.2.0` · Kind `-config-system` · Category `sigmaos`
 - **Declared Maturity:** `stable`
-- **Test Evidence:** `cargo test`: 38 tests (28 unit, 6 integration, 4 property-based) — all pass
+- **Test Evidence:** `cargo test`: 40 tests (30 unit, 6 integration, 4 property-based) — all pass
 - **Primary Language & Build:** `Rust` (`Cargo.toml`)
 - **Codebase Footprint:** 10 source files, 2 test files, unit/inline tests: yes
 - **Rust Safety Guard:** Yes (`#![forbid(unsafe_code)]` present in `src/lib.rs`)
