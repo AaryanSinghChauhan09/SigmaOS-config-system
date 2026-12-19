@@ -1,6 +1,6 @@
 ---
 name: sigmaos-config-system-maintenance
-description: Maintain SigmaOS-config-system (system): SigmaOS declarative configuration system
+description: "Maintain SigmaOS-config-system (system): SigmaOS declarative configuration system"
 ---
 
 # SigmaOS-config-system Maintenance & Parity Skill
