@@ -1,4 +1,4 @@
-# AGENTS.md — Component
+# AGENTS.md — SigmaOS-config-system
 
 SigmaOS component: **SigmaOS-config-system**.
 
