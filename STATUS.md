@@ -49,6 +49,12 @@ Key domain invariants:
 - **Security:** Never commit secrets; use env vars. `password_env` pattern is mandatory for proxy credentials.
 - **Registry Sync:** Keep `COMPONENT.toml` truthful on each version bump.
 
+### 4.1a Debian-Edition Readiness
+
+- [ ] Dotfile/config management must target Debian paths
+      (`/etc/xdg`, systemd user units, `~/.config`) identically on both
+      tracks; avoid Arch-only assumptions (mkinitcpio, pacman hooks).
+
 ### 4.2 Roadmap
 
 - [ ] Shell completions and manpage generation
