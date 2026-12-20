@@ -142,7 +142,7 @@ GPL-3.0-or-later
 
 ## See Also
 
-- [SigmaOS-build-system](../SigmaOS-build-system/README.md) — Build orchestration
-- [SigmaOS-update-system](../SigmaOS-update-system/README.md) — Update management
-- [SigmaOS-ISO](../SigmaOS-ISO/README.md) — Live ISO build from manifest
-- [SigmaOS-bottles](../SigmaOS-bottles/README.md) — Application container management
+- [SigmaOS-build-system](https://github.com/AaryanSinghChauhan09/SigmaOS-build-system) — Build orchestration
+- [SigmaOS-update-system](https://github.com/AaryanSinghChauhan09/SigmaOS-update-system) — Update management
+- [SigmaOS-ISO](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO) — Live ISO build from manifest
+- [SigmaOS-bottles](https://github.com/AaryanSinghChauhan09/SigmaOS-bottles) — Application container management
