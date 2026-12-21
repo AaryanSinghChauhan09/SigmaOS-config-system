@@ -61,3 +61,14 @@ Key domain invariants:
 - [ ] `reload` subcommand for in-process config refresh notification
 - [ ] Config diff output between two files
 - [ ] `validate --strict` mode that rejects unknown keys
+
+<!-- sigmaos-whats-next:begin -->
+
+## What's next
+
+- **Declared maturity:** `stable`
+- **Test evidence:** cargo test: 40 tests (30 unit, 6 integration, 4 property-based) — all pass
+- Regression-watch: keep parity audits green, respond to fleet issues, and document behavior changes in `wiki/`.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
+<!-- sigmaos-whats-next:end -->
