@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-config-system
 - **Description:** SigmaOS declarative configuration system
-- **Implementation:** Rust crate — 9 source file(s), ~2035 LOC
+- **Implementation:** Rust — 11 source file(s), ~2205 LOC + 1 shell script(s), ~79 LOC
 - **Language:** rust · **Maturity:** stable
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** docs(readme): fix broken relative See Also links to GitHub URLs (2026-12-20)
+- **Last commit:** docs(skill): fill maintenance status fields from STATUS.md (2026-12-21)
 - **Working tree:** clean
 
 ## Connection status
