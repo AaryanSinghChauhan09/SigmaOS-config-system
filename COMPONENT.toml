@@ -6,6 +6,10 @@ license = "GPL-3.0-or-later"
 repository = "https://github.com/AaryanSinghChauhan09/SigmaOS-config-system"
 contract_version = "1.0.0"
 
+[contract]
+provides = ["sigmaos-config", "sigmaos-config-system"]
+depends_on = []
+
 [maturity]
 status = "stable"
 test_evidence = "cargo test: 40 tests (30 unit, 6 integration, 4 property-based) — all pass"
