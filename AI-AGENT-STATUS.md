@@ -9,10 +9,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Component:** SigmaOS-config-system
 - **Description:** SigmaOS declarative configuration system
 - **Implementation:** Rust — 11 source file(s), ~2205 LOC + 1 shell script(s), ~79 LOC
-- **Language:** rust · **Maturity:** stable
+- **Language:** rust · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 2
 - **Last commit:** docs: sync component contract provides and agent status (2026-12-22)
-- **Working tree:** clean
+- **Working tree:** 1 uncommitted change(s)
 
 ## Connection status
 
@@ -25,7 +25,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 ## What's next
 
-- **Declared maturity:** `stable`
+- **Declared maturity:** `Stable`
 - **Test evidence:** cargo test: 40 tests (30 unit, 6 integration, 4 property-based) — all pass
 - Regression-watch: keep parity audits green, respond to fleet issues, and document behavior changes in `wiki/`.
 - Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).

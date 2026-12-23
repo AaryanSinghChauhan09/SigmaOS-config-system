@@ -11,7 +11,7 @@ provides = ["sigmaos-config", "sigmaos-config-system"]
 depends_on = []
 
 [maturity]
-status = "stable"
+status = "Stable"
 test_evidence = "cargo test: 40 tests (30 unit, 6 integration, 4 property-based) — all pass"
 
 [dependencies]
