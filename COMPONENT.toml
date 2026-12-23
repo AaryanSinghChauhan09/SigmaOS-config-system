@@ -1,5 +1,5 @@
 [component]
-name = "sigmaos-config-system"
+name = "SigmaOS-config-system"
 version = "0.2.0"
 description = "SigmaOS declarative configuration system"
 license = "GPL-3.0-or-later"
