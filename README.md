@@ -140,6 +140,11 @@ Full schema reference is in the [wiki](wiki/Architecture.md).
 
 GPL-3.0-or-later
 
+## What's next
+
+- Regression-watch: keep parity audits green, respond to fleet issues, and document behavior changes in `wiki/`.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
 ## See Also
 
 - [SigmaOS-build-system](https://github.com/AaryanSinghChauhan09/SigmaOS-build-system) — Build orchestration
