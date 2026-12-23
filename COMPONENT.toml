@@ -2,6 +2,7 @@
 name = "SigmaOS-config-system"
 version = "0.2.0"
 description = "SigmaOS declarative configuration system"
+language = "rust"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/AaryanSinghChauhan09/SigmaOS-config-system"
 contract_version = "1.0.0"
