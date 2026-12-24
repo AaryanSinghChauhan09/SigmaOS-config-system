@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** SigmaOS declarative configuration system
+- **Description:** Declarative configuration system
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `sigmaos-config-system` · Version `0.2.0` · Kind `-config-system` · Category `sigmaos`
 - **Declared Maturity:** `stable`

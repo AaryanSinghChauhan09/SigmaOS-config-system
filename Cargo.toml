@@ -2,7 +2,7 @@
 name = "sigmaos-config-system"
 version = "0.2.0"
 edition = "2021"
-description = "SigmaOS declarative configuration system"
+description = "Declarative configuration system"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/AaryanSinghChauhan09/SigmaOS-config-system"
 

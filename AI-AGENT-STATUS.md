@@ -7,7 +7,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-config-system
-- **Description:** SigmaOS declarative configuration system
+- **Description:** Declarative configuration system
 - **Implementation:** Rust — 11 source file(s), ~2205 LOC + 1 shell script(s), ~79 LOC
 - **Language:** rust · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 2

@@ -13,7 +13,7 @@ Use this skill whenever modifying `SigmaOS-config-system` code, tests, manifests
 |-------|-------|
 | **Name** | `SigmaOS-config-system` |
 | **Kebab** | `config-system` |
-| **Description** | SigmaOS declarative configuration system |
+| **Description** | Declarative configuration system |
 | **Version** | 0.2.0 |
 | **Kind** | component |
 | **Category** | Utilities |
